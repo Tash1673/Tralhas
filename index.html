@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ondas</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0816}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Animação de ondas ao entardecer"></canvas>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d');
+let w, h, stars;
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  w = innerWidth; h = innerHeight;
+  c.width = w * d; c.height = h * d;
+  x.setTransform(d, 0, 0, d, 0, 0);
+  stars = Array.from({length: Math.round(w * h / 5000)}, () =>
+    [Math.random() * w, Math.random() * h * .65, Math.random() * 1.2 + .3, Math.random() * 6.3]);
+}
+// cor, altura (fração da tela), amplitude, comprimento, velocidade
+const ondas = [
+  ['rgba(255,122,150,.30)', .60, .070, 1.3,  .35],
+  ['rgba(168,92,214,.38)',  .68, .060, 1.7, -.28],
+  ['rgba(86,70,190,.55)',   .76, .055, 1.1,  .22],
+  ['rgba(28,22,66,.92)',    .85, .040, 1.9, -.18]
+];
+function draw(ms) {
+  const t = ms / 1000;
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#0b0816');
+  g.addColorStop(.6, '#2a1442');
+  g.addColorStop(1, '#4a1d4f');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+
+  for (const [sx, sy, r, f] of stars) {
+    x.fillStyle = `rgba(255,240,230,${.35 + .3 * Math.sin(t * .8 + f)})`;
+    x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill();
+  }
+
+  const R = Math.min(w, h) * .2, cy = h * .52 + Math.sin(t * .25) * h * .012;
+  const halo = x.createRadialGradient(w / 2, cy, R * .6, w / 2, cy, R * 2.6);
+  halo.addColorStop(0, 'rgba(255,150,110,.35)');
+  halo.addColorStop(1, 'rgba(255,150,110,0)');
+  x.fillStyle = halo; x.fillRect(0, 0, w, h);
+  const sol = x.createLinearGradient(0, cy - R, 0, cy + R);
+  sol.addColorStop(0, '#ffd59a');
+  sol.addColorStop(1, '#ff6f91');
+  x.fillStyle = sol;
+  x.beginPath(); x.arc(w / 2, cy, R, 0, 7); x.fill();
+
+  for (const [cor, y, a, len, v] of ondas) {
+    x.fillStyle = cor;
+    x.beginPath(); x.moveTo(0, h);
+    for (let px = 0; px <= w + 6; px += 6) {
+      const k = px / w * 6.283 * len;
+      x.lineTo(px, h * y + h * a * (Math.sin(k + t * v * 2) * .7 + Math.sin(k * 2.1 - t * v) * .3));
+    }
+    x.lineTo(w, h); x.fill();
+  }
+}
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(ms) { draw(ms); if (!calmo) requestAnimationFrame(loop); }
+addEventListener('resize', () => { size(); if (calmo) draw(0); });
+size(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
